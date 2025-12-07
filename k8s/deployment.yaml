@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: trash-collector
+  labels:
+    app: trash-collector
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: trash-collector
+  template:
+    metadata:
+      labels:
+        app: trash-collector
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999  # Assuming appuser ID, or use generic high ID
+        fsGroup: 999
+      containers:
+      - name: trash-collector
+        image: shayca6/trash-collector:2.0 # User should replace with their registry/image:tag
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8000
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: false # Set to true if app writes to temp only (FastAPI doesn't write by default)
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "500m"
+            memory: "256Mi"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 15
+          periodSeconds: 20
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 5
+          periodSeconds: 10
